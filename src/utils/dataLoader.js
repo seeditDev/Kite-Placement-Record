@@ -1,8 +1,6 @@
 // API-based data loader — replaces all CSV parsing with backend API calls
 
-const API_BASE = import.meta.env.VITE_API_URL
-  ? `${import.meta.env.VITE_API_URL}/api`
-  : (window.location.hostname === 'localhost' ? 'http://localhost:5000/api' : '/api');
+const API_BASE = 'https://kite-iportal-api.onrender.com/api';
 
 export const loadBatchData = async (batch) => {
   try {
