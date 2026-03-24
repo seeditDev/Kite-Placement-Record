@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff Portal – KITE Assessment</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#0d0f17;--surface:#161925;--border:rgba(255,255,255,0.07);--blue:#3b82f6;--purple:#8b5cf6;--green:#10b981;--red:#ef4444;--text:#e2e8f0;--muted:#64748b; }
+    * { box-sizing:border-box;margin:0;padding:0; }
+    body { background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh; }
+    #login-page { display:flex;align-items:center;justify-content:center;min-height:100vh; }
+    .login-card { background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:40px;width:360px; }
+    .login-card h1 { font-size:1.5rem;font-weight:700;margin-bottom:8px;background:linear-gradient(135deg,#8b5cf6,#10b981);-webkit-background-clip:text;-webkit-text-fill-color:transparent; }
+    .login-card p { color:var(--muted);font-size:0.85rem;margin-bottom:24px; }
+    #app { display:none; }
+    .layout { display:flex;height:100vh; }
+    .sidebar { width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:20px 12px; }
+    .sidebar-logo { font-weight:700;font-size:1.1rem;color:var(--purple);padding:8px 12px 24px; }
+    .nav-item { padding:10px 14px;border-radius:8px;cursor:pointer;font-size:0.9rem;color:var(--muted);transition:all 0.2s;margin-bottom:4px; }
+    .nav-item:hover,.nav-item.active { background:rgba(139,92,246,0.1);color:var(--purple); }
+    .sidebar-spacer { flex:1; }
+    .logout-btn { padding:10px 14px;border-radius:8px;cursor:pointer;font-size:0.9rem;color:var(--red); }
+    .main { flex:1;overflow-y:auto;padding:32px; }
+    .page-title { font-size:1.5rem;font-weight:700;margin-bottom:8px; }
+    .page-sub { color:var(--muted);font-size:0.9rem;margin-bottom:24px; }
+    .card { background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden; }
+    .card-pad { padding:24px; }
+    table { width:100%;border-collapse:collapse; }
+    th,td { padding:12px 16px;text-align:left;border-bottom:1px solid var(--border);font-size:0.85rem; }
+    th { color:var(--muted);font-weight:500;background:rgba(255,255,255,0.02); }
+    tr:hover td { background:rgba(255,255,255,0.02); }
+    tr:last-child td { border-bottom:none; }
+    .form-group { display:flex;flex-direction:column;gap:6px;margin-bottom:16px; }
+    .form-row { display:grid;grid-template-columns:1fr 1fr;gap:16px; }
+    label { font-size:0.8rem;color:var(--muted);font-weight:500; }
+    input,select { background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px 14px;font-size:0.9rem;font-family:inherit;width:100%;outline:none;transition:border 0.2s; }
+    input:focus,select:focus { border-color:var(--purple); }
+    select option { background:#1a1d2e; }
+    .btn { padding:10px 20px;border-radius:8px;border:none;cursor:pointer;font-family:inherit;font-size:0.9rem;font-weight:600;transition:all 0.2s;display:inline-flex;align-items:center;gap:8px; }
+    .btn-primary { background:var(--purple);color:#fff; }
+    .btn-primary:hover { background:#7c3aed; }
+    .btn-success { background:var(--green);color:#fff; }
+    .btn-sm { padding:6px 12px;font-size:0.8rem; }
+    .action-row { display:flex;gap:12px;margin-bottom:16px;align-items:center;flex-wrap:wrap; }
+    .alert { padding:12px 16px;border-radius:8px;font-size:0.85rem;margin-bottom:16px; }
+    .alert-error { background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);color:var(--red); }
+    .alert-success { background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);color:var(--green); }
+    .badge { padding:3px 10px;border-radius:20px;font-size:0.75rem;font-weight:600; }
+    .badge-green { background:rgba(16,185,129,0.1);color:var(--green); }
+    .badge-red { background:rgba(239,68,68,0.1);color:var(--red); }
+    .badge-yellow { background:rgba(251,191,36,0.1);color:#fbbf24; }
+    .page-section { display:none; }
+    .page-section.active { display:block; }
+
+    /* Attendance grid */
+    .att-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:16px; }
+    .att-card { background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;display:flex;justify-content:space-between;align-items:center; }
+    .att-card .stu-name { font-weight:600;font-size:0.9rem; }
+    .att-card .stu-roll { font-size:0.75rem;color:var(--muted); }
+    .att-btns { display:flex;gap:6px; }
+    .att-btn { padding:6px 12px;border-radius:6px;border:1px solid;cursor:pointer;font-size:0.78rem;font-weight:600;transition:all 0.2s; }
+    .att-present { border-color:var(--green);color:var(--green); }
+    .att-present.selected { background:var(--green);color:#fff; }
+    .att-absent { border-color:var(--red);color:var(--red); }
+    .att-absent.selected { background:var(--red);color:#fff; }
+    .att-late { border-color:#fbbf24;color:#fbbf24; }
+    .att-late.selected { background:#fbbf24;color:#000; }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-page">
+  <div class="login-card">
+    <h1>📋 Staff Portal</h1>
+    <p>KITE Assessment – Attendance & Marks Entry</p>
+    <div id="login-alert"></div>
+    <div class="form-group"><label>Username</label><input type="text" id="login-user" placeholder="staff01" /></div>
+    <div class="form-group"><label>Password</label><input type="password" id="login-pass" onkeydown="if(event.key==='Enter')doLogin()" /></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="doLogin()">Login</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="layout">
+    <div class="sidebar">
+      <div class="sidebar-logo">📋 Staff Portal</div>
+      <div class="nav-item active" onclick="showSection('attendance')">✅ Attendance</div>
+      <div class="nav-item" onclick="showSection('marks')">📤 Import Marks</div>
+      <div class="nav-item" onclick="showSection('view-att')">📊 View Attendance</div>
+      <div class="sidebar-spacer"></div>
+      <div id="staff-name-display" style="padding:10px 14px;font-size:0.8rem;color:var(--muted)"></div>
+      <div class="logout-btn" onclick="doLogout()">🚪 Logout</div>
+    </div>
+    <div class="main">
+
+      <!-- Attendance Entry -->
+      <div id="section-attendance" class="page-section active">
+        <div class="page-title">Mark Attendance</div>
+        <div class="page-sub">Select batch, date, and mark each student's attendance</div>
+        <div class="action-row">
+          <div class="form-group" style="margin:0">
+            <select id="att-batch" onchange="loadStudentsForAttendance()">
+              <option value="">Select Batch</option>
+              <option value="2027">Batch 2027</option>
+              <option value="2028">Batch 2028</option>
+              <option value="2027-ELITE">2027 Elite</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0">
+            <input type="date" id="att-date" value="${new Date().toISOString().split('T')[0]}" />
+          </div>
+          <div class="form-group" style="margin:0">
+            <select id="att-session">
+              <option value="Full Day">Full Day</option>
+              <option value="Morning">Morning (FN)</option>
+              <option value="Afternoon">Afternoon (AN)</option>
+            </select>
+          </div>
+          <button class="btn btn-success" onclick="submitAttendance()">💾 Save Attendance</button>
+        </div>
+        <div id="att-status"></div>
+        <div id="att-grid" class="att-grid"></div>
+      </div>
+
+      <!-- Import Marks -->
+      <div id="section-marks" class="page-section">
+        <div class="page-title">Import Marks</div>
+        <div class="page-sub">Upload a CSV to bulk-import marks for an assessment</div>
+        <div class="card card-pad" style="max-width:560px">
+          <div class="form-group">
+            <label>Assessment</label>
+            <select id="mark-assessment"><option value="">— select assessment —</option></select>
+          </div>
+          <div class="form-group">
+            <label>CSV File (columns: <code>roll_no, score</code>)</label>
+            <input type="file" id="mark-file" accept=".csv" />
+          </div>
+          <button class="btn btn-primary" onclick="importMarks()">📤 Upload Marks</button>
+          <div id="marks-result" style="margin-top:16px"></div>
+        </div>
+        <div style="margin-top:20px;color:var(--muted);font-size:0.85rem">
+          <b>Expected CSV format:</b><br><code>roll_no,score<br>23CSA03,85<br>23CSB01,72</code>
+        </div>
+      </div>
+
+      <!-- View Attendance -->
+      <div id="section-view-att" class="page-section">
+        <div class="page-title">Attendance Summary</div>
+        <div class="page-sub">View attendance records and percentage per student</div>
+        <div class="action-row">
+          <select id="view-att-batch" onchange="loadAttendanceSummary()">
+            <option value="">All Batches</option>
+            <option value="2027">Batch 2027</option>
+            <option value="2028">Batch 2028</option>
+            <option value="2027-ELITE">2027 Elite</option>
+          </select>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Roll No</th><th>Name</th><th>Present</th><th>Absent</th><th>Total Marked</th><th>Attendance %</th></tr></thead>
+            <tbody id="att-summary-tbody"><tr><td colspan="6" style="text-align:center;color:var(--muted)">Select a batch to load</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const API = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ? 'http://localhost:5000/api'
+  : '/api';
+
+let token = localStorage.getItem('staff_token');
+let staffUser = JSON.parse(localStorage.getItem('staff_user') || '{}');
+
+// Default today's date
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('att-date').value = new Date().toISOString().split('T')[0];
+  if (token) showApp();
+});
+
+async function doLogin() {
+  const username = document.getElementById('login-user').value;
+  const password = document.getElementById('login-pass').value;
+  try {
+    const res = await fetch(`${API}/auth/staff/login`, {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    token = data.token;
+    staffUser = data;
+    localStorage.setItem('staff_token', token);
+    localStorage.setItem('staff_user', JSON.stringify(data));
+    showApp();
+  } catch(e) {
+    document.getElementById('login-alert').innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+  }
+}
+
+function showApp() {
+  document.getElementById('login-page').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('staff-name-display').textContent = `👤 ${staffUser.name || staffUser.username}`;
+  loadAssessmentsForMarks();
+}
+
+function doLogout() { localStorage.clear(); location.reload(); }
+function authHeader() { return { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }; }
+
+function showSection(name) {
+  document.querySelectorAll('.page-section').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`section-${name}`).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// Attendance
+let attendanceMap = {};
+async function loadStudentsForAttendance() {
+  const batchId = document.getElementById('att-batch').value;
+  if (!batchId) return;
+  const res = await fetch(`${API}/students?batch_id=${batchId}`, { headers: authHeader() });
+  const students = await res.json();
+  attendanceMap = {};
+  students.forEach(s => attendanceMap[s.id] = 'Present');
+  
+  document.getElementById('att-grid').innerHTML = students.map(s => `
+    <div class="att-card">
+      <div>
+        <div class="stu-name">${s.name}</div>
+        <div class="stu-roll">${s.university_roll_no || s.register_no}</div>
+      </div>
+      <div class="att-btns">
+        <button class="att-btn att-present selected" id="btn-p-${s.id}" onclick="setStatus(${s.id},'Present')">P</button>
+        <button class="att-btn att-absent" id="btn-a-${s.id}" onclick="setStatus(${s.id},'Absent')">A</button>
+        <button class="att-btn att-late" id="btn-l-${s.id}" onclick="setStatus(${s.id},'Late')">L</button>
+      </div>
+    </div>`).join('');
+}
+
+function setStatus(studentId, status) {
+  attendanceMap[studentId] = status;
+  document.getElementById(`btn-p-${studentId}`).classList.toggle('selected', status === 'Present');
+  document.getElementById(`btn-a-${studentId}`).classList.toggle('selected', status === 'Absent');
+  document.getElementById(`btn-l-${studentId}`).classList.toggle('selected', status === 'Late');
+}
+
+async function submitAttendance() {
+  const date = document.getElementById('att-date').value;
+  const session = document.getElementById('att-session').value;
+  const records = Object.entries(attendanceMap).map(([student_id, status]) => ({ student_id: parseInt(student_id), status }));
+  if (records.length === 0) { document.getElementById('att-status').innerHTML = '<div class="alert alert-error">Load students first.</div>'; return; }
+  try {
+    const res = await fetch(`${API}/attendance`, {
+      method: 'POST', headers: authHeader(), body: JSON.stringify({ date, session, records })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    document.getElementById('att-status').innerHTML = `<div class="alert alert-success">✅ ${data.message}</div>`;
+  } catch(e) {
+    document.getElementById('att-status').innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+  }
+}
+
+// Marks import
+async function loadAssessmentsForMarks() {
+  const res = await fetch(`${API}/assessments`, { headers: authHeader() });
+  const data = await res.json();
+  const sel = document.getElementById('mark-assessment');
+  sel.innerHTML = `<option value="">— choose assessment —</option>` + data.map(a => `<option value="${a.id}">[${a.batch_id}] ${a.title} (${a.type})</option>`).join('');
+}
+
+async function importMarks() {
+  const file = document.getElementById('mark-file').files[0];
+  const assessment_id = document.getElementById('mark-assessment').value;
+  const resultEl = document.getElementById('marks-result');
+  if (!file || !assessment_id) { resultEl.innerHTML = '<div class="alert alert-error">Select assessment and CSV file.</div>'; return; }
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('assessment_id', assessment_id);
+  try {
+    const res = await fetch(`${API}/scores/import`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}` }, body: formData });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    resultEl.innerHTML = `<div class="alert alert-success">✅ Imported ${data.imported} scores.${data.errors.length > 0 ? ` ⚠️ ${data.errors.length} not found: ${data.errors.map(e=>e.roll||'?').join(', ')}` : ''}</div>`;
+  } catch(e) { resultEl.innerHTML = `<div class="alert alert-error">${e.message}</div>`; }
+}
+
+// View summary
+async function loadAttendanceSummary() {
+  const batchId = document.getElementById('view-att-batch').value;
+  const qs = batchId ? `?batch_id=${batchId}` : '';
+  const data = await (await fetch(`${API}/attendance/summary${qs}`, { headers: authHeader() })).json();
+  document.getElementById('att-summary-tbody').innerHTML = data.length === 0
+    ? '<tr><td colspan="6" style="text-align:center;color:var(--muted)">No data</td></tr>'
+    : data.map(s => {
+        const pct = parseFloat(s.attendance_pct) || 0;
+        const badge = pct >= 75 ? 'badge-green' : pct >= 50 ? 'badge-yellow' : 'badge-red';
+        return `<tr>
+          <td>${s.roll_no || s.register_no}</td>
+          <td style="font-weight:600">${s.name}</td>
+          <td style="color:var(--green)">${s.present}</td>
+          <td style="color:var(--red)">${s.absent}</td>
+          <td>${s.total_marked}</td>
+          <td><span class="badge ${badge}">${pct}%</span></td>
+        </tr>`;
+      }).join('');
+}
+</script>
+</body>
+</html>

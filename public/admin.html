@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard – KITE Assessment</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0d0f17; --surface: #161925; --border: rgba(255,255,255,0.07);
+      --blue: #3b82f6; --purple: #8b5cf6; --green: #10b981; --red: #ef4444;
+      --text: #e2e8f0; --muted: #64748b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; }
+    
+    /* Login */
+    #login-page { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+    .login-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 40px; width: 360px; }
+    .login-card h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 8px; background: linear-gradient(135deg,#3b82f6,#8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .login-card p { color: var(--muted); font-size: 0.85rem; margin-bottom: 24px; }
+
+    /* Layout */
+    #app { display: none; }
+    .layout { display: flex; height: 100vh; }
+    .sidebar { width: 240px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 20px 12px; }
+    .sidebar-logo { font-weight: 700; font-size: 1.1rem; color: var(--blue); padding: 8px 12px 24px; }
+    .nav-item { padding: 10px 14px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; color: var(--muted); transition: all 0.2s; margin-bottom: 4px; }
+    .nav-item:hover, .nav-item.active { background: rgba(59,130,246,0.1); color: var(--blue); }
+    .sidebar-spacer { flex: 1; }
+    .logout-btn { padding: 10px 14px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; color: var(--red); }
+    .main { flex: 1; overflow-y: auto; padding: 32px; }
+    .page-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 8px; }
+    .page-sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; }
+
+    /* Cards */
+    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .stat-card .stat-val { font-size: 2rem; font-weight: 700; color: var(--blue); }
+    .stat-card .stat-lbl { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
+    /* Table card */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .card-header h3 { font-size: 1rem; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+    th { color: var(--muted); font-weight: 500; background: rgba(255,255,255,0.02); }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    tr:last-child td { border-bottom: none; }
+
+    /* Forms */
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    label { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+    input, select, textarea { background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 10px 14px; font-size: 0.9rem; font-family: inherit; width: 100%; outline: none; transition: border 0.2s; }
+    input:focus, select:focus, textarea:focus { border-color: var(--blue); }
+    select option { background: #1a1d2e; }
+
+    /* Buttons */
+    .btn { padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-family: inherit; font-size: 0.9rem; font-weight: 600; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover { background: #2563eb; }
+    .btn-danger { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); color: var(--red); }
+    .btn-danger:hover { background: rgba(239,68,68,0.2); }
+    .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+    .btn-success { background: var(--green); color: #fff; }
+
+    /* Modal */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 100; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 32px; width: 600px; max-height: 80vh; overflow-y: auto; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    .modal-header h2 { font-size: 1.2rem; font-weight: 600; }
+    .close-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1.2rem; }
+
+    /* Badge */
+    .badge { padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+    .badge-blue { background: rgba(59,130,246,0.1); color: var(--blue); }
+    .badge-purple { background: rgba(139,92,246,0.1); color: var(--purple); }
+    .badge-green { background: rgba(16,185,129,0.1); color: var(--green); }
+
+    /* Alert */
+    .alert { padding: 12px 16px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 16px; }
+    .alert-error { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); color: var(--red); }
+    .alert-success { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.2); color: var(--green); }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 4px; margin-bottom: 24px; background: var(--surface); border-radius: 10px; padding: 4px; width: fit-content; }
+    .tab { padding: 8px 18px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; color: var(--muted); }
+    .tab.active { background: var(--blue); color: #fff; }
+
+    /* Search row */
+    .action-row { display: flex; gap: 12px; margin-bottom: 16px; align-items: center; }
+    .search-input { flex: 1; max-width: 320px; }
+
+    .hidden { display: none !important; }
+    .page-section { display: none; }
+    .page-section.active { display: block; }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN PAGE -->
+<div id="login-page">
+  <div class="login-card">
+    <h1>🎓 KITE Admin</h1>
+    <p>Assessment Dashboard Control Panel</p>
+    <div id="login-alert"></div>
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" id="login-user" placeholder="admin" />
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter') doLogin()" />
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="doLogin()">Login</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div class="layout">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-logo">🎓 KITE Admin</div>
+      <div class="nav-item active" onclick="showSection('dashboard')">📊 Dashboard</div>
+      <div class="nav-item" onclick="showSection('students')">👥 Students</div>
+      <div class="nav-item" onclick="showSection('assessments')">📋 Assessments</div>
+      <div class="nav-item" onclick="showSection('scores')">🏆 Import Marks</div>
+      <div class="nav-item" onclick="showSection('staff')">👤 Staff</div>
+      <div class="sidebar-spacer"></div>
+      <div class="logout-btn" onclick="doLogout()">🚪 Logout</div>
+    </div>
+
+    <!-- Main content -->
+    <div class="main">
+      <!-- Dashboard -->
+      <div id="section-dashboard" class="page-section active">
+        <div class="page-title">Dashboard Overview</div>
+        <div class="page-sub">Platform statistics and quick actions</div>
+        <div class="stats-row" id="stats-row">
+          <div class="stat-card"><div class="stat-val" id="stat-students">—</div><div class="stat-lbl">Total Students</div></div>
+          <div class="stat-card"><div class="stat-val" id="stat-assessments">—</div><div class="stat-lbl">Assessments</div></div>
+          <div class="stat-card"><div class="stat-val" id="stat-scores">—</div><div class="stat-lbl">Score Records</div></div>
+          <div class="stat-card"><div class="stat-val" id="stat-staff">—</div><div class="stat-lbl">Staff Members</div></div>
+        </div>
+      </div>
+
+      <!-- Students -->
+      <div id="section-students" class="page-section">
+        <div class="page-title">Student Management</div>
+        <div class="page-sub">Add, edit, or remove students from the database</div>
+        <div class="action-row">
+          <input type="text" class="search-input" placeholder="Search name or roll no..." oninput="searchStudents(this.value)" />
+          <select id="batch-filter-students" onchange="loadStudents()">
+            <option value="">All Batches</option>
+            <option value="2027">Batch 2027</option>
+            <option value="2028">Batch 2028</option>
+            <option value="2027-ELITE">2027 Elite</option>
+          </select>
+          <button class="btn btn-primary" onclick="openAddStudent()">+ Add Student</button>
+        </div>
+        <div class="card">
+          <table><thead><tr><th>Roll No</th><th>Name</th><th>Branch</th><th>Batch</th><th>Category</th><th>Actions</th></tr></thead>
+          <tbody id="students-tbody"><tr><td colspan="6" style="text-align:center;color:var(--muted)">Loading...</td></tr></tbody></table>
+        </div>
+      </div>
+
+      <!-- Assessments -->
+      <div id="section-assessments" class="page-section">
+        <div class="page-title">Assessment Management</div>
+        <div class="page-sub">Create and manage weekly, daily, class, and MCQ assessments</div>
+        <div class="action-row">
+          <select id="batch-filter-assess" onchange="loadAssessments()">
+            <option value="">All Batches</option>
+            <option value="2027">Batch 2027</option>
+            <option value="2028">Batch 2028</option>
+            <option value="2027-ELITE">2027 Elite</option>
+          </select>
+          <button class="btn btn-primary" onclick="openAddAssessment()">+ New Assessment</button>
+        </div>
+        <div class="card">
+          <table><thead><tr><th>ID</th><th>Title</th><th>Type</th><th>Batch</th><th>Date</th><th>Actions</th></tr></thead>
+          <tbody id="assessments-tbody"><tr><td colspan="6" style="text-align:center;color:var(--muted)">Loading...</td></tr></tbody></table>
+        </div>
+      </div>
+
+      <!-- Import Marks -->
+      <div id="section-scores" class="page-section">
+        <div class="page-title">Import Marks</div>
+        <div class="page-sub">Upload a CSV file to bulk import marks for an assessment</div>
+        <div class="card" style="padding:24px;max-width:560px">
+          <div class="form-group">
+            <label>Select Assessment</label>
+            <select id="import-assessment-id"><option value="">— choose —</option></select>
+          </div>
+          <div class="form-group">
+            <label>CSV File (columns: <code>roll_no, score</code>)</label>
+            <input type="file" id="import-file" accept=".csv" />
+          </div>
+          <button class="btn btn-primary" onclick="importScores()">📤 Upload & Import</button>
+          <div id="import-result" style="margin-top:16px"></div>
+        </div>
+        <div style="margin-top:24px;color:var(--muted);font-size:0.85rem">
+          <b>CSV Format Example:</b><br>
+          <code>roll_no,score<br>23CSA03,85<br>23CSB01,72</code>
+        </div>
+      </div>
+
+      <!-- Staff -->
+      <div id="section-staff" class="page-section">
+        <div class="page-title">Staff Management</div>
+        <div class="page-sub">Add or remove staff who can enter attendance and marks</div>
+        <div class="action-row">
+          <button class="btn btn-primary" onclick="openAddStaff()">+ Add Staff</button>
+        </div>
+        <div class="card">
+          <table><thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Created</th><th>Actions</th></tr></thead>
+          <tbody id="staff-tbody"><tr><td colspan="5" style="text-align:center;color:var(--muted)">Loading...</td></tr></tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modals -->
+<div id="modal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-title">Modal</h2>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+const API = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ? 'http://localhost:5000/api'
+  : '/api';
+
+let token = localStorage.getItem('admin_token');
+if (token) showApp();
+
+async function doLogin() {
+  const username = document.getElementById('login-user').value;
+  const password = document.getElementById('login-pass').value;
+  try {
+    const res = await fetch(`${API}/auth/admin/login`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    token = data.token;
+    localStorage.setItem('admin_token', token);
+    showApp();
+  } catch(e) {
+    document.getElementById('login-alert').innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+  }
+}
+
+function showApp() {
+  document.getElementById('login-page').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  loadDashboardStats();
+  loadStudents();
+  loadAssessments();
+  loadStaff();
+  loadAllAssessmentsForImport();
+}
+
+function doLogout() {
+  localStorage.removeItem('admin_token');
+  location.reload();
+}
+
+function showSection(name) {
+  document.querySelectorAll('.page-section').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`section-${name}`).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => { if (n.textContent.toLowerCase().includes(name)) n.classList.add('active'); });
+}
+
+function authHeader() { return { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }; }
+
+async function apiFetch(url, options = {}) {
+  const res = await fetch(`${API}${url}`, { ...options, headers: { ...authHeader(), ...(options.headers || {}) } });
+  if (res.status === 401) { doLogout(); throw new Error('Session expired'); }
+  return res.json();
+}
+
+// Dashboard stats
+async function loadDashboardStats() {
+  try {
+    const [students, assessments, staff] = await Promise.all([
+      apiFetch('/students'), apiFetch('/assessments'), apiFetch('/staff')
+    ]);
+    document.getElementById('stat-students').textContent = students.length;
+    document.getElementById('stat-assessments').textContent = assessments.length;
+    document.getElementById('stat-staff').textContent = staff.length;
+  } catch(e) { console.error(e); }
+}
+
+// STUDENTS
+let allStudents = [];
+async function loadStudents() {
+  const batchId = document.getElementById('batch-filter-students').value;
+  const qs = batchId ? `?batch_id=${batchId}` : '';
+  try {
+    allStudents = await apiFetch(`/students${qs}`);
+    renderStudents(allStudents);
+  } catch(e) { console.error(e); }
+}
+function renderStudents(data) {
+  document.getElementById('students-tbody').innerHTML = data.length === 0
+    ? '<tr><td colspan="6" style="text-align:center;color:var(--muted)">No students found</td></tr>'
+    : data.map(s => `
+      <tr>
+        <td>${s.university_roll_no || s.register_no}</td>
+        <td style="font-weight:600">${s.name}</td>
+        <td>${s.branch || '—'}</td>
+        <td><span class="badge badge-blue">${s.batch_id || '—'}</span></td>
+        <td><span class="badge badge-purple">${s.category_name || '—'}</span></td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteStudent(${s.id},'${s.name}')">Delete</button></td>
+      </tr>`).join('');
+}
+function searchStudents(q) {
+  renderStudents(allStudents.filter(s => s.name.toLowerCase().includes(q.toLowerCase()) || (s.university_roll_no||'').toLowerCase().includes(q.toLowerCase())));
+}
+function openAddStudent() {
+  document.getElementById('modal-title').textContent = 'Add New Student';
+  document.getElementById('modal-body').innerHTML = `
+    <div class="form-row">
+      <div class="form-group"><label>Register No *</label><input id="s-regno" placeholder="23CSA03" /></div>
+      <div class="form-group"><label>University Roll No</label><input id="s-rollno" /></div>
+    </div>
+    <div class="form-group"><label>Full Name *</label><input id="s-name" /></div>
+    <div class="form-row">
+      <div class="form-group"><label>Batch *</label><select id="s-batch"><option value="2027">2027</option><option value="2028">2028</option><option value="2027-ELITE">2027 Elite</option></select></div>
+      <div class="form-group"><label>Category</label><select id="s-cat"><option value="">General</option><option value="ELITE">ELITE</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Department</label><input id="s-dept" placeholder="CSE" /></div>
+      <div class="form-group"><label>Branch</label><input id="s-branch" /></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Section</label><input id="s-section" /></div>
+      <div class="form-group"><label>Gender</label><select id="s-gender"><option value="">—</option><option>Male</option><option>Female</option></select></div>
+    </div>
+    <div class="form-group"><label>Professional Email</label><input id="s-email" type="email" /></div>
+    <div class="form-row">
+      <div class="form-group"><label>Mobile</label><input id="s-mobile" /></div>
+      <div class="form-group"><label>Alternate Mobile</label><input id="s-altmobile" /></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>10th %</label><input id="s-10th" type="number" step="0.01" /></div>
+      <div class="form-group"><label>12th %</label><input id="s-12th" type="number" step="0.01" /></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Graduation Degree</label><input id="s-degree" /></div>
+      <div class="form-group"><label>Aggregate %</label><input id="s-agg" type="number" step="0.01" /></div>
+    </div>
+    <div class="form-group"><label>College Name</label><input id="s-college" /></div>
+    <div id="add-student-alert"></div>
+    <button class="btn btn-primary" onclick="submitAddStudent()" style="margin-top:8px">Save Student</button>
+  `;
+  document.getElementById('modal').classList.remove('hidden');
+}
+async function submitAddStudent() {
+  const body = {
+    register_no: document.getElementById('s-regno').value.trim().toUpperCase(),
+    university_roll_no: document.getElementById('s-rollno').value.trim().toUpperCase(),
+    name: document.getElementById('s-name').value.trim(),
+    batch_id: document.getElementById('s-batch').value,
+    category: document.getElementById('s-cat').value || null,
+    department: document.getElementById('s-dept').value || null,
+    branch: document.getElementById('s-branch').value || null,
+    section: document.getElementById('s-section').value || null,
+    gender: document.getElementById('s-gender').value || null,
+    professional_email: document.getElementById('s-email').value || null,
+    mobile_number: document.getElementById('s-mobile').value || null,
+    alternate_mobile_number: document.getElementById('s-altmobile').value || null,
+    marks_10th: document.getElementById('s-10th').value || null,
+    marks_12th: document.getElementById('s-12th').value || null,
+    graduation_degree: document.getElementById('s-degree').value || null,
+    aggregate_percent_graduation: document.getElementById('s-agg').value || null,
+    college_name: document.getElementById('s-college').value || null,
+  };
+  try {
+    const res = await fetch(`${API}/students`, { method: 'POST', headers: authHeader(), body: JSON.stringify(body) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    closeModal();
+    loadStudents();
+  } catch(e) {
+    document.getElementById('add-student-alert').innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+  }
+}
+async function deleteStudent(id, name) {
+  if (!confirm(`Delete student "${name}"? This will also remove all their scores.`)) return;
+  await apiFetch(`/students/${id}`, { method: 'DELETE' });
+  loadStudents();
+}
+
+// ASSESSMENTS
+async function loadAssessments() {
+  const batchId = document.getElementById('batch-filter-assess').value;
+  const qs = batchId ? `?batch_id=${batchId}` : '';
+  const data = await apiFetch(`/assessments${qs}`);
+  document.getElementById('assessments-tbody').innerHTML = data.length === 0
+    ? '<tr><td colspan="6" style="text-align:center;color:var(--muted)">No assessments found</td></tr>'
+    : data.map(a => `
+      <tr>
+        <td style="color:var(--muted)">#${a.id}</td>
+        <td style="font-weight:600">${a.title}</td>
+        <td><span class="badge badge-blue">${a.type}</span></td>
+        <td>${a.batch_id}</td>
+        <td>${a.date ? new Date(a.date).toLocaleDateString('en-IN') : '—'}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteAssessment(${a.id},'${a.title}')">Delete</button></td>
+      </tr>`).join('');
+}
+function openAddAssessment() {
+  document.getElementById('modal-title').textContent = 'New Assessment';
+  document.getElementById('modal-body').innerHTML = `
+    <div class="form-group"><label>Title *</label><input id="a-title" placeholder="Assessment 1 / Daily Problem" /></div>
+    <div class="form-row">
+      <div class="form-group"><label>Type *</label>
+        <select id="a-type"><option value="weekly">Weekly</option><option value="daily">Daily</option><option value="class">Class</option><option value="mcq">MCQ</option></select>
+      </div>
+      <div class="form-group"><label>Batch *</label>
+        <select id="a-batch"><option value="2027">2027</option><option value="2028">2028</option><option value="2027-ELITE">2027 Elite</option></select>
+      </div>
+    </div>
+    <div class="form-group"><label>Date</label><input id="a-date" type="date" /></div>
+    <div id="add-assess-alert"></div>
+    <button class="btn btn-primary" onclick="submitAddAssessment()">Create Assessment</button>
+  `;
+  document.getElementById('modal').classList.remove('hidden');
+}
+async function submitAddAssessment() {
+  const body = { title: document.getElementById('a-title').value.trim(), type: document.getElementById('a-type').value, batch_id: document.getElementById('a-batch').value, date: document.getElementById('a-date').value || null };
+  try {
+    const res = await fetch(`${API}/assessments`, { method: 'POST', headers: authHeader(), body: JSON.stringify(body) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    closeModal();
+    loadAssessments();
+    loadAllAssessmentsForImport();
+  } catch(e) {
+    document.getElementById('add-assess-alert').innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+  }
+}
+async function deleteAssessment(id, title) {
+  if (!confirm(`Delete assessment "${title}"? All related scores will also be deleted.`)) return;
+  await apiFetch(`/assessments/${id}`, { method: 'DELETE' });
+  loadAssessments();
+}
+
+// IMPORT SCORES
+async function loadAllAssessmentsForImport() {
+  const data = await apiFetch('/assessments');
+  const select = document.getElementById('import-assessment-id');
+  select.innerHTML = `<option value="">— choose assessment —</option>` + data.map(a => `<option value="${a.id}">[${a.batch_id}] ${a.title} (${a.type})</option>`).join('');
+}
+
+async function importScores() {
+  const file = document.getElementById('import-file').files[0];
+  const assessment_id = document.getElementById('import-assessment-id').value;
+  const resultEl = document.getElementById('import-result');
+  if (!file || !assessment_id) { resultEl.innerHTML = '<div class="alert alert-error">Please select an assessment and a CSV file.</div>'; return; }
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('assessment_id', assessment_id);
+  try {
+    const res = await fetch(`${API}/scores/import`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}` }, body: formData });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    resultEl.innerHTML = `<div class="alert alert-success">✅ Imported ${data.imported} scores.${data.errors.length > 0 ? ` ⚠️ ${data.errors.length} errors.` : ''}</div>`;
+  } catch(e) { resultEl.innerHTML = `<div class="alert alert-error">${e.message}</div>`; }
+}
+
+// STAFF
+async function loadStaff() {
+  const data = await apiFetch('/staff');
+  document.getElementById('staff-tbody').innerHTML = data.length === 0
+    ? '<tr><td colspan="5" style="text-align:center;color:var(--muted)">No staff found</td></tr>'
+    : data.map(s => `<tr>
+        <td style="font-weight:600">${s.username}</td>
+        <td>${s.name || '—'}</td>
+        <td><span class="badge badge-purple">${s.role}</span></td>
+        <td style="color:var(--muted)">${new Date(s.created_at).toLocaleDateString('en-IN')}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteStaff(${s.id},'${s.username}')">Delete</button></td>
+      </tr>`).join('');
+}
+function openAddStaff() {
+  document.getElementById('modal-title').textContent = 'Add Staff Member';
+  document.getElementById('modal-body').innerHTML = `
+    <div class="form-row">
+      <div class="form-group"><label>Username *</label><input id="st-user" /></div>
+      <div class="form-group"><label>Full Name</label><input id="st-name" /></div>
+    </div>
+    <div class="form-group"><label>Password *</label><input id="st-pass" type="password" /></div>
+    <div class="form-group"><label>Role</label><select id="st-role"><option value="staff">Staff</option><option value="superadmin">Super Admin</option></select></div>
+    <div id="add-staff-alert"></div>
+    <button class="btn btn-primary" onclick="submitAddStaff()">Create Staff</button>
+  `;
+  document.getElementById('modal').classList.remove('hidden');
+}
+async function submitAddStaff() {
+  const body = { username: document.getElementById('st-user').value.trim(), name: document.getElementById('st-name').value.trim(), password: document.getElementById('st-pass').value, role: document.getElementById('st-role').value };
+  try {
+    const res = await fetch(`${API}/staff`, { method: 'POST', headers: authHeader(), body: JSON.stringify(body) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    closeModal();
+    loadStaff();
+  } catch(e) {
+    document.getElementById('add-staff-alert').innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+  }
+}
+async function deleteStaff(id, username) {
+  if (!confirm(`Delete staff "${username}"?`)) return;
+  await apiFetch(`/staff/${id}`, { method: 'DELETE' });
+  loadStaff();
+}
+
+function closeModal() { document.getElementById('modal').classList.add('hidden'); }
+</script>
+</body>
+</html>

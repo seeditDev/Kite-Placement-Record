@@ -1,0 +1,33 @@
+services:
+  # --- Backend Web Service ---
+  - type: web
+    name: kite-dashboard-api
+    env: node
+    region: oregon
+    rootDir: server
+    buildCommand: npm install
+    startCommand: node index.js
+    envVars:
+      - key: DATABASE_URL
+        value: postgresql://kite_placement_db_user:VkGWIc1EVAolLhKLunpmUM59dSK51MPp@dpg-d714kg5actks738n2d10-a/kite_placement_db
+      - key: JWT_SECRET
+        sync: false
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+
+  # --- Frontend Static Site ---
+  - type: web
+    name: kite-dashboard-frontend
+    env: static
+    rootDir: .
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://kite-dashboard-api.onrender.com
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
